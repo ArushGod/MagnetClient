@@ -207,10 +207,10 @@ function renderDock() {
 function render() {
   // Sidebar nav with icons
   $('#nav').innerHTML = PAGES.map(([k, icon, title]) =>
-    `<button data-page="${k}" class="${S.page === k ? 'on' : ''}" title="${title}">${icon}</button>`
+    `<button data-page="${k}" class="${S.page === k ? 'on' : ''}" title="${title}"><span class="nav-icon">${icon}</span><span class="nav-label">${title}</span></button>`
   ).join('');
   $('#main').innerHTML = views[S.page]();
-  $('#topbar-right').innerHTML = `<button class="account-pill" data-a="account"><span class="account-avatar">MC</span><span><b>${esc(S.db.settings.username || 'Player')}</b><small>OFFLINE PROFILE</small></span><span class="account-caret">⌄</span></button>`;
+  $('#topbar-right').innerHTML = `<button class="account-pill" data-a="account"><span class="account-avatar">MC</span><span><b>${esc(S.db.settings.username || 'Player')}</b><small>OFFLINE MODE</small></span><span class="account-caret">⌄</span></button>`;
   renderDock();
   if ((S.page === 'home' || S.page === 'packs') && S.disc === null) loadDisc();
 }
