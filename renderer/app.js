@@ -5,12 +5,12 @@ const S = { page: 'home', db: null, versions: [], logs: [], busy: false, running
 
 // Sidebar pages with icons (SKlauncher-style)
 const PAGES = [
-  ['home', '🏠', 'Home'],
-  ['instances', '📦', 'Instances'],
-  ['mods', '🧩', 'Mods'],
-  ['packs', '📚', 'Modpacks'],
-  ['settings', '⚙️', 'Settings'],
-  ['status', 'ℹ️', 'Status']
+  ['home', '⌂', 'Play'],
+  ['instances', '▣', 'Installations'],
+  ['mods', '⌘', 'Mods'],
+  ['packs', '▦', 'Modpacks'],
+  ['settings', '⚙', 'Settings'],
+  ['status', 'ⓘ', 'About']
 ];
 const CHIPS = [['Keystrokes', 'keystrokes'], ['FPS and CPS HUD', 'hud'], ['Armor HUD', 'armor status'], ['Minimap', 'minimap'], ['Zoom', 'zoom'], ['Better menus', 'mod menu']];
 const inst = () => S.db.instances.find(i => i.id === S.db.settings.selected) || null;
@@ -194,7 +194,7 @@ const views = {
       ['Modrinth .mrpack install (Fabric packs)', I],
       ['One-click performance packs', I],
       ['In-game Feather-style HUD and menus (needs mods, cannot be done by a launcher)', ['p-ph', 'Partial']],
-      ['Microsoft account sign-in', P],
+      ['Offline username profiles (no password required)', OK],
       ['Forge, NeoForge, Quilt', P],
       ['Automatic Java download', P],
       ['Skins, news, themes, languages', P],
