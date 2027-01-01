@@ -54,54 +54,37 @@ const views = {
   home() {
     const i = inst(), list = S.db.instances;
     const name = S.db.settings.username || 'Player';
-    const greeting = `<div class="greeting">Hey ${esc(name)}</div>
-      <div class="greeting-sub">${i ? `Ready to play <b>${esc(i.name)}</b> · Minecraft ${esc(i.mc)} ${lname(i)}` : 'Create an instance to get started'}</div>`;
-
-    const quick = i ? `<div class="quick">
-      <span class="quick-label">Quick Play</span>
-      <div class="quick-icon on" title="${esc(i.name)}">${lname(i).slice(0,2).toUpperCase()}</div>
-      <button class="b sm" data-a="folder" data-id="${i.id}">Open folder</button>
-      <button class="b sm" data-a="goto" data-p="mods">Manage mods</button>
-      ${i.loader !== 'fabric' ? `<button class="b sm pri" data-a="tofabric" data-id="${i.id}">Switch to Fabric</button>` : ''}
-    </div>` : '';
-
-    const tiles = list.map(x => `<button class="tile ${x.id === S.db.settings.selected ? 'sel' : ''}" data-a="select" data-id="${x.id}">
-      <div class="art" style="--art:${grad(x.name)}"></div>
-      <div class="tb"><b>${esc(x.name)}</b><span class="mut">${esc(x.mc)}, ${lname(x)}</span></div>
+    const tiles = list.map(x => `<button class="profile-tile ${x.id === S.db.settings.selected ? 'sel' : ''}" data-a="select" data-id="${x.id}">
+      <span class="profile-cube">${lname(x).slice(0,2).toUpperCase()}</span><span class="profile-copy"><b>${esc(x.name)}</b><small>Minecraft ${esc(x.mc)} · ${lname(x)}</small></span><span class="profile-check">${x.id === S.db.settings.selected ? '✓' : '›'}</span>
     </button>`).join('');
-
     const disc = S.disc === null
-      ? '<div class="empty" style="grid-column:1/-1">Loading popular modpacks...</div>'
-      : S.disc.length
-        ? S.disc.map(packTile).join('')
-        : '<div class="empty" style="grid-column:1/-1">Could not load modpacks. Check your internet connection.</div>';
-
-    let boost = '';
-    if (i) {
-      boost = i.loader === 'fabric'
-        ? `<h2>Boost this instance</h2>
-          <div class="panel">
-            <div><b>One-click mod packs</b><div class="mut">Installs mods from Modrinth that match Minecraft ${esc(i.mc)}.</div></div>
-            <div class="row">
-              <button class="b pri" data-a="preset" data-p="performance">Performance pack</button>
-              <button class="b" data-a="preset" data-p="plus">Performance + extras</button>
-              <button class="b" data-a="goto" data-p="mods">Find HUD mods</button>
-            </div>
-          </div>`
-        : `<h2>Boost this instance</h2>
-          <div class="panel">
-            <div><b>This is a Vanilla instance</b><div class="mut">Mods and mod packs need the Fabric loader.</div></div>
-            <div><button class="b pri" data-a="tofabric" data-id="${i.id}">Switch to Fabric</button></div>
-          </div>`;
-    }
-
-    return `${greeting}${quick}
-      <h2>Your instances</h2>
-      <div class="rail">${tiles}<button class="tile new" data-a="newinst">+ New instance</button></div>
-      ${boost}
-      <h2>Explore Content Hub</h2>
-      <div class="hub-grid">${disc}</div>
-      <details><summary>Game log</summary><pre id="console" aria-label="Game log">${esc(S.logs.join('\n'))}</pre></details>`;
+      ? '<div class="empty">Loading popular modpacks…</div>'
+      : S.disc.length ? S.disc.slice(0,3).map(packTile).join('')
+      : '<div class="empty">Content hub is unavailable. Check your connection.</div>';
+    return `
+      <section class="welcome-line"><div><div class="eyebrow">MAGNETCLIENT · JAVA EDITION</div><h1>Ready when you are, <em>${esc(name)}</em>.</h1><p class="sub">Your worlds, your mods, your next adventure.</p></div><div class="online-mark"><i></i> LAUNCHER READY</div></section>
+      <section class="launcher-grid">
+        <div class="launch-feature">
+          <div class="feature-art"><div class="feature-sun"></div><div class="block-mountain mountain-back"></div><div class="block-mountain mountain-front"></div><div class="feature-ground"></div><div class="feature-version">JAVA EDITION <span>·</span> ${i ? esc(i.mc) : 'NO PROFILE'}</div></div>
+          <div class="feature-content">
+            <div class="eyebrow gold">SELECTED CONFIGURATION</div>
+            <h2>${i ? esc(i.name) : 'Create your first profile'}</h2>
+            <p>${i ? `Minecraft ${esc(i.mc)} · ${lname(i)} · Isolated game directory` : 'Set up a Minecraft profile to begin playing.'}</p>
+            <div class="feature-actions"><button class="launch-cta" data-a="${i ? 'play' : 'newinst'}" ${S.busy ? 'disabled' : ''}>${S.running ? 'GAME RUNNING' : S.busy ? 'PREPARING…' : i ? 'LAUNCH GAME  →' : 'CREATE PROFILE  →'}</button><button class="feature-secondary" data-a="goto" data-p="instances">MANAGE PROFILES</button></div>
+          </div>
+        </div>
+        <aside class="side-column">
+          <div class="side-panel account-card"><div class="panel-head"><span>PLAYER PROFILE</span><span class="tiny-dot"></span></div><div class="player-row"><div class="player-avatar">MC</div><div><b>${esc(name)}</b><small>Offline account</small></div></div><button class="outline-wide" data-a="account">ACCOUNT SETTINGS <span>↗</span></button></div>
+          <div class="side-panel news-card"><div class="panel-head"><span>WHAT'S NEW</span><span class="news-tag">LATEST</span></div><div class="news-entry"><b>MagnetClient 1.2.2</b><p>Profile management, Fabric support and Modrinth content in one place.</p><small>LAUNCHER UPDATE</small></div><div class="news-entry"><b>Make it your own</b><p>Explore mods and modpacks, or tune memory and Java options.</p><small>CONTENT HUB</small></div></div>
+        </aside>
+      </section>
+      <section class="lower-grid">
+        <div><div class="section-heading"><div><div class="eyebrow">YOUR LIBRARY</div><h2>Quick Play</h2></div><button class="text-action" data-a="goto" data-p="instances">ALL PROFILES ↗</button></div>
+          <div class="profile-list">${tiles || '<div class="empty">No profiles yet. Create one to get started.</div>'}<button class="profile-tile add-profile" data-a="newinst"><span class="add-plus">+</span><span class="profile-copy"><b>New profile</b><small>Install another Minecraft version</small></span></button></div>
+        </div>
+        <div><div class="section-heading"><div><div class="eyebrow">DISCOVER</div><h2>Featured modpacks</h2></div><button class="text-action" data-a="goto" data-p="packs">BROWSE ALL ↗</button></div><div class="featured-packs">${disc}</div></div>
+      </section>
+      <details class="console-details"><summary>Launcher diagnostics</summary><pre id="console" aria-label="Game log">${esc(S.logs.join('\n'))}</pre></details>`;
   },
 
   instances() {
@@ -227,6 +210,7 @@ function render() {
     `<button data-page="${k}" class="${S.page === k ? 'on' : ''}" title="${title}">${icon}</button>`
   ).join('');
   $('#main').innerHTML = views[S.page]();
+  $('#topbar-right').innerHTML = `<button class="account-pill" data-a="account"><span class="account-avatar">MC</span><span><b>${esc(S.db.settings.username || 'Player')}</b><small>OFFLINE PROFILE</small></span><span class="account-caret">⌄</span></button>`;
   renderDock();
   if ((S.page === 'home' || S.page === 'packs') && S.disc === null) loadDisc();
 }
@@ -265,6 +249,18 @@ document.addEventListener('click', async e => {
   const el = e.target.closest('[data-a]'); if (!el) return;
   const a = el.dataset.a, id = el.dataset.id, i = inst();
   if (a === 'cancel') return close();
+  if (a === 'account') {
+    modal(`<div class="account-modal"><div class="eyebrow gold">PLAYER IDENTITY</div><h1>Choose your profile</h1><p class="sub">Use an offline username for local play. This mode does not use a Minecraft password or authenticate ownership.</p>
+      <label class="f"><span>OFFLINE USERNAME</span><input type="text" id="profile-name" maxlength="16" value="${esc(S.db.settings.username || 'Player')}" autocomplete="off"></label>
+      <div class="account-note">ⓘ Offline profiles are for offline-mode servers and local testing. Online-mode servers require a valid Microsoft-authenticated Minecraft account.</div>
+      <div class="row" style="margin-top:18px"><button class="b pri" data-a="saveprofile">SAVE PROFILE</button><button class="b" data-a="cancel">CANCEL</button></div>
+    </div>`); return;
+  }
+  if (a === 'saveprofile') {
+    const username = ($('#profile-name').value || '').replace(/[^\\w]/g, '').slice(0,16);
+    if (!username) return toast('Enter a valid username.', true);
+    await api.call('settings:save', { username }); await refresh(); close(); render(); toast('Offline profile saved'); return;
+  }
   if (a === 'goto') { S.page = el.dataset.p; S.results = null; if (S.page === 'mods') await loadMods(); return render(); }
   if (a === 'newinst') { if (!S.versions.length) await run(async () => S.versions = await api.call('versions')); if (S.versions.length) newInstModal(); return; }
   if (a === 'create') { const r = await run(() => api.call('instance:create', { name: $('#n-name').value.trim(), mc: $('#n-mc').value, loader: $('#n-loader').value }), 'Instance created'); if (r) { close(); await refresh(); await loadMods(); render(); } return; }
