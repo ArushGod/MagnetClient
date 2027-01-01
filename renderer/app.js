@@ -71,9 +71,66 @@ const views = {
 
         <section class="mc-hero">
           <div class="mc-hero-art" aria-hidden="true">
-            <div class="mc-orb"></div><div class="mc-grid-glow"></div>
-            <div class="mc-cube mc-cube-a"></div><div class="mc-cube mc-cube-b"></div><div class="mc-cube mc-cube-c"></div>
-            <div class="mc-horizon"></div>
+            <svg class="mc-world-scene" viewBox="0 0 1000 520" preserveAspectRatio="xMidYMid slice">
+              <defs>
+                <linearGradient id="skyGlow" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#183f69"/><stop offset=".55" stop-color="#102b4b"/><stop offset="1" stop-color="#091727"/></linearGradient>
+                <radialGradient id="moonGlow"><stop stop-color="#d9f5ff" stop-opacity=".95"/><stop offset=".35" stop-color="#7bcfff" stop-opacity=".55"/><stop offset="1" stop-color="#3e9ee9" stop-opacity="0"/></radialGradient>
+                <linearGradient id="grassTop" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#9be58a"/><stop offset="1" stop-color="#398e72"/></linearGradient>
+                <linearGradient id="soilSide" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#795e53"/><stop offset="1" stop-color="#302f42"/></linearGradient>
+                <linearGradient id="water" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#4cc8e9"/><stop offset="1" stop-color="#17619d"/></linearGradient>
+                <filter id="softGlow"><feGaussianBlur stdDeviation="24"/></filter>
+              </defs>
+              <rect width="1000" height="520" fill="url(#skyGlow)"/>
+              <circle cx="735" cy="150" r="190" fill="url(#moonGlow)"/>
+              <circle cx="735" cy="150" r="63" fill="#bdeeff" opacity=".88"/>
+              <circle cx="735" cy="150" r="55" fill="#d8f6ff"/>
+              <g fill="#d6efff" opacity=".75">
+                <circle cx="112" cy="92" r="2"/><circle cx="215" cy="162" r="1.6"/><circle cx="340" cy="76" r="2"/>
+                <circle cx="472" cy="130" r="1.5"/><circle cx="570" cy="55" r="2"/><circle cx="865" cy="60" r="1.7"/>
+                <circle cx="925" cy="236" r="2"/><circle cx="650" cy="230" r="1.4"/><circle cx="305" cy="238" r="1.5"/>
+              </g>
+              <path d="M0 330 120 230 215 295 340 190 460 310 585 218 700 310 825 205 1000 330V520H0Z" fill="#173a57" opacity=".82"/>
+              <path d="M0 375 160 280 270 360 420 260 560 365 710 265 850 360 1000 275V520H0Z" fill="#102b43"/>
+              <g opacity=".55" stroke="#7ed7ff" stroke-width="2" fill="none">
+                <path d="M0 402H1000M0 438H1000M0 474H1000" stroke-opacity=".14"/>
+                <path d="M520 520 680 350M650 520 750 350M790 520 825 350M920 520 900 350" stroke-opacity=".2"/>
+              </g>
+              <g transform="translate(470 220)">
+                <ellipse cx="190" cy="205" rx="280" ry="40" fill="#37aee9" opacity=".22" filter="url(#softGlow)"/>
+                <path d="M-40 95 125 20 355 60 420 135 245 215 20 180Z" fill="url(#soilSide)" stroke="#9bd9e8" stroke-opacity=".35" stroke-width="2"/>
+                <path d="M-40 95 125 20 355 60 420 135 245 215 20 180Z" fill="none" stroke="#b9e7d5" stroke-opacity=".4" stroke-width="2"/>
+                <path d="M-40 95 125 20 355 60 420 135 245 215 20 180Z" fill="url(#grassTop)" opacity=".95"/>
+                <path d="M-40 95 125 20 355 60 420 135 245 215 20 180Z" fill="#a7e99b" opacity=".22"/>
+                <path d="M20 180 245 215 245 247 20 212Z" fill="#4c3e43"/>
+                <path d="M245 215 420 135 420 168 245 247Z" fill="#302f40"/>
+                <path d="M80 111 145 80 212 94 145 126Z" fill="#d4f4a6"/>
+                <path d="M145 126 212 94 212 129 145 161Z" fill="#477e68"/>
+                <path d="M145 126 145 161 80 146 80 111Z" fill="#7cb978"/>
+                <path d="M285 100 326 82 365 91 324 111Z" fill="#c3f2a8"/>
+                <path d="M324 111 365 91 365 118 324 139Z" fill="#447d6a"/>
+                <path d="M324 111 324 139 285 128 285 100Z" fill="#78b879"/>
+                <g transform="translate(205 8)">
+                  <path d="M0 40V-10" stroke="#694c3e" stroke-width="12"/>
+                  <path d="M-34 8 0-35 34 8 0 30Z" fill="#65bd83"/>
+                  <path d="M-27-20 0-55 27-20 0 0Z" fill="#8ce0a0"/>
+                  <path d="M0 0 27-20 27 8 0 30Z" fill="#367f70"/>
+                </g>
+                <g transform="translate(65 42) scale(.72)">
+                  <path d="M0 40V-10" stroke="#694c3e" stroke-width="12"/>
+                  <path d="M-34 8 0-35 34 8 0 30Z" fill="#65bd83"/>
+                  <path d="M-27-20 0-55 27-20 0 0Z" fill="#8ce0a0"/>
+                  <path d="M0 0 27-20 27 8 0 30Z" fill="#367f70"/>
+                </g>
+              </g>
+              <g transform="translate(830 300)" opacity=".8">
+                <path d="M0 40V-18" stroke="#8b654c" stroke-width="10"/>
+                <path d="M-28-3 0-42 28-3 0 15Z" fill="#4d9c83"/>
+                <path d="M-22-28 0-58 22-28 0-10Z" fill="#80d69a"/>
+              </g>
+              <path d="M0 490Q240 430 430 475T1000 450V520H0Z" fill="#081725" opacity=".7"/>
+            </svg>
+            <div class="mc-art-label"><span class="mc-art-live"></span><span>MAGNETCLIENT WORLDS</span><b>THE OVERWORLD</b><small>BUILD · EXPLORE · CREATE</small></div>
+            <div class="mc-art-coordinate">X 248&nbsp;&nbsp; Y 72&nbsp;&nbsp; Z -104</div>
           </div>
           <div class="mc-hero-copy">
             <span class="mc-pill"><i></i> READY TO PLAY</span>
