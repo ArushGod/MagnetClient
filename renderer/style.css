@@ -968,3 +968,39 @@ main{padding:27px 34px 120px;max-width:none;width:100%;overflow:auto}
 .mc-account-chip:hover{border-color:#4d8bb9}
 @media(max-width:1000px){.sidebar{width:66px;align-items:center;padding:14px 0}.sb-logo{width:40px;height:40px;padding:0;justify-content:center;margin:0 0 12px}.sb-logo:after{display:none}.sb-nav{align-items:center}.sb-nav button{width:44px;padding:0;justify-content:center}.sb-nav .nav-label{display:none}.sb-bottom{border:0;padding:0}.sb-btn{width:40px;padding:0;justify-content:center}.mc-hero{padding:30px}.mc-hero-title{font-size:36px}}
 @media(max-width:720px){main{padding:18px 14px 110px}.mc-greeting{align-items:flex-start;flex-direction:column}.mc-hero{min-height:400px;padding:24px}.mc-hero-title{font-size:32px}.mc-orb{right:-10%;opacity:.45}.mc-hero-version{right:20px;bottom:17px}.mc-install-grid,.mc-discover-grid,.mc-featured{grid-template-columns:1fr}.mc-add-install{grid-column:auto}.dock{grid-template-columns:1fr auto;gap:10px;padding:0 12px}.mc-dock-progress{display:none}.mc-dock-play{min-width:105px;padding:0 12px}}
+
+
+/* MagnetClient world-scene visual pass */
+.mc-hero{position:relative;isolation:isolate;overflow:hidden;border:1px solid #315777;background:linear-gradient(112deg,#0c1d30 0%,#102c49 48%,#10243b 100%);box-shadow:0 22px 60px #02091488,inset 0 1px #a5dfff18}
+.mc-hero:before{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;background:linear-gradient(90deg,#091726 0%,#0a1a2bcc 37%,#0a1a2b18 72%,#09172622 100%),linear-gradient(0deg,#071321a8,transparent 48%); }
+.mc-hero-art{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.mc-world-scene{position:absolute;width:78%;height:122%;right:-3%;top:-7%;opacity:.98;filter:saturate(.9) contrast(1.05);mask-image:linear-gradient(90deg,transparent 0%,#000 18%,#000 100%)}
+.mc-art-label{position:absolute;right:30px;top:28px;display:flex;flex-direction:column;gap:5px;padding:11px 14px;border:1px solid #a6dcff35;border-radius:7px;background:#071a2bbd;box-shadow:0 10px 30px #03101d55;backdrop-filter:blur(12px);color:#dff5ff;letter-spacing:1.5px}
+.mc-art-label>span:not(.mc-art-live){font-size:7px;font-weight:850;color:#8bb9d8}
+.mc-art-label b{font-size:10px;letter-spacing:2px}
+.mc-art-label small{font-size:7px;color:#70bce9;letter-spacing:1.3px}
+.mc-art-live{width:6px;height:6px;border-radius:50%;background:#63e6ae;box-shadow:0 0 10px #63e6ae;position:absolute;right:11px;top:13px}
+.mc-art-coordinate{position:absolute;right:32px;bottom:27px;padding:7px 10px;border:1px solid #8acfff2b;border-radius:4px;background:#071726aa;color:#a9d8f6;font:800 8px/1.2 ui-monospace,monospace;letter-spacing:1px;backdrop-filter:blur(8px)}
+.mc-hero-copy{z-index:3}
+.mc-pill{border-color:#4387b6;background:#0b2945e8;box-shadow:0 5px 22px #02132366}
+.mc-hero-title{font-size:clamp(39px,4.2vw,58px);letter-spacing:-2.5px;text-shadow:0 8px 35px #020b18aa}
+.mc-hero-copy p{font-size:13px;line-height:1.75;color:#b1c9df}
+.mc-play-button{min-width:168px;height:50px;border-radius:5px;background:linear-gradient(110deg,#087be6,#38b8ff);box-shadow:0 10px 30px #168be966,inset 0 1px #c9efff55;transition:transform .18s,filter .18s,box-shadow .18s}
+.mc-play-button:hover{box-shadow:0 14px 36px #168be988,inset 0 1px #c9efff66}
+.mc-ghost-button{border-radius:5px;background:#102d49d9;border-color:#4b7597;transition:background .18s,border-color .18s}
+.mc-ghost-button:hover{background:#173e60;border-color:#72c8ff}
+.mc-section{position:relative}
+.mc-section-head h2{letter-spacing:-.35px}
+.mc-instance{position:relative;overflow:hidden;background:linear-gradient(135deg,#14283d,#0e1a2a);border-color:#294762;transition:transform .18s,border-color .18s,background .18s}
+.mc-instance:after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(115deg,#9bdcff0b,transparent 42%)}
+.mc-instance:hover{transform:translateY(-2px);border-color:#439fe0;background:linear-gradient(135deg,#193753,#10243a)}
+.mc-instance-art{border:1px solid #73caff2b;box-shadow:0 7px 18px #06132188,inset 0 0 18px #8bd9ff18}
+.mc-discover-card{position:relative;overflow:hidden;background:linear-gradient(135deg,#142c44,#0d1b2d);border-color:#2a4965;box-shadow:0 10px 30px #020b1640;transition:transform .18s,border-color .18s}
+.mc-discover-card:after{content:"";position:absolute;width:150px;height:150px;right:-75px;top:-90px;border-radius:50%;background:#39aaff14;filter:blur(3px)}
+.mc-discover-card:hover{transform:translateY(-2px);border-color:#3e83b2}
+.mc-discover-icon{border:1px solid #5abaff2d;box-shadow:inset 0 0 20px #4cb8ff18}
+.dock{background:linear-gradient(90deg,#080f1a,#0b1726 55%,#080f1a);border-top-color:#29425b;box-shadow:0 -12px 34px #02091455}
+.mc-dock-mark{border:1px solid #70c9ff44;box-shadow:0 7px 22px #168be944,inset 0 0 18px #b0e8ff22}
+.mc-dock-play{transition:transform .18s,filter .18s,box-shadow .18s}
+.mc-dock-play:hover{box-shadow:0 9px 28px #168be977}
+@media(max-width:720px){.mc-world-scene{width:115%;height:75%;right:-26%;top:24%;opacity:.68;mask-image:linear-gradient(180deg,transparent 0%,#000 22%)}.mc-art-label{right:15px;top:14px}.mc-art-coordinate{right:15px;bottom:14px}.mc-hero:before{background:linear-gradient(90deg,#091726ed 0%,#0a1a2bcc 54%,#0a1a2b55 100%),linear-gradient(0deg,#071321a8,transparent 48%)}}
