@@ -869,3 +869,9 @@ h2{font-size:18px;font-weight:720;margin:26px 0 13px}
 pre{background:#08111e;border-color:#253b56;color:#b8cbe0}
 @media(max-width:1050px){.sidebar{width:66px;align-items:center;padding:14px 0}.sb-logo{width:40px;height:40px;padding:0;justify-content:center;margin:0 0 12px}.sb-logo:after{display:none}.sb-nav{align-items:center}.sb-nav button{width:44px;padding:0;justify-content:center}.sb-nav button:after{display:none}.sb-bottom{border:0;padding:0}.sb-btn{width:40px;padding:0;justify-content:center}}
 @media(max-width:760px){main{padding:18px}.topbar{padding:0 16px}.launch-feature{grid-template-columns:1fr}.feature-art{min-height:190px}.feature-content{padding:22px}.dock{grid-template-columns:1fr auto;padding:0 12px}.dock .prog{display:none}.go input{width:90px}}
+
+/* Navigation labels are explicit DOM elements */
+.sb-nav button:after{content:none!important}
+.sb-nav .nav-icon{font-size:17px;line-height:1;flex:none}
+.sb-nav .nav-label{font-size:12px;font-weight:650;letter-spacing:.15px}
+@media(max-width:1050px){.sb-nav .nav-label{display:none}}
