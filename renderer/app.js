@@ -1,0 +1,321 @@
+'use strict';
+const $ = s => document.querySelector(s), api = window.mc;
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const S = { page: 'home', db: null, versions: [], logs: [], busy: false, running: false, tab: 'browse', results: null, mods: [], ids: [], q: '', disc: null, prog: { label: 'Ready', pct: 0 } };
+
+// Sidebar pages with icons (SKlauncher-style)
+const PAGES = [
+  ['home', '🏠', 'Home'],
+  ['instances', '📦', 'Instances'],
+  ['mods', '🧩', 'Mods'],
+  ['packs', '📚', 'Modpacks'],
+  ['settings', '⚙️', 'Settings'],
+  ['status', 'ℹ️', 'Status']
+];
+const CHIPS = [['Keystrokes', 'keystrokes'], ['FPS and CPS HUD', 'hud'], ['Armor HUD', 'armor status'], ['Minimap', 'minimap'], ['Zoom', 'zoom'], ['Better menus', 'mod menu']];
+const inst = () => S.db.instances.find(i => i.id === S.db.settings.selected) || null;
+const grad = n => { const h = Math.abs([...String(n)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) | 0, 7)) % 360; return `linear-gradient(135deg,hsl(${h} 65% 42%),hsl(${(h + 55) % 360} 75% 22%))`; };
+const lname = i => i.loader === 'fabric' ? 'Fabric' : 'Vanilla';
+let tt;
+function toast(msg, err) { const t = $('#toast'); t.textContent = msg; t.className = err ? 'err' : ''; t.hidden = false; clearTimeout(tt); tt = setTimeout(() => t.hidden = true, err ? 9000 : 3500); }
+async function run(fn, okMsg) { try { const r = await fn(); if (okMsg) toast(okMsg); return r; } catch (e) { toast(e.message, true); } }
+async function refresh() { S.db = await api.call('state'); S.running = S.db.running; }
+async function loadMods() { const i = inst(); if (i && i.loader === 'fabric') { const r = await run(() => api.call('mods:list', { id: i.id })); S.mods = r ? r.files : []; S.ids = r ? r.ids : []; } else { S.mods = []; S.ids = []; } }
+async function loadDisc() { if (S.discBusy) return; S.discBusy = true; try { S.disc = await api.call('discover'); } catch { S.disc = []; } S.discBusy = false; if (S.page === 'home' || S.page === 'packs') render(); }
+async function doSearch(type) { const i = inst(); S.results = await run(() => api.call('mods:search', { query: S.q, type, mc: type === 'mod' && i ? i.mc : '', loader: 'fabric' })) || []; render(); }
+
+api.on('progress', p => { S.prog = p; const l = $('#barlabel'), f = $('#barfill'), sl = $('#splash-label'); if (l) l.textContent = p.label; if (f) f.style.width = Math.round((p.pct || 0) * 100) + '%'; if (sl) sl.textContent = p.label || 'Starting Minecraft...'; });
+api.on('log', l => { S.logs.push(l); if (S.logs.length > 400) S.logs.shift(); const c = $('#console'); if (c && c.textContent !== undefined) { c.textContent = S.logs.join('\n'); c.scrollTop = c.scrollHeight; } });
+api.on('exit', async c => { S.busy = false; S.logs.push(`Game closed (exit code ${c}).`); await refresh(); render(); });
+
+const packTile = r => `<div class="hub-card">
+  <div class="cover" style="--art:${grad(r.title)}">${r.icon ? `<img src="${esc(r.icon)}" alt="">` : ''}</div>
+  <div class="body">
+    <h3>${esc(r.title)}</h3>
+    <p>${esc(r.desc)}</p>
+    <div class="hub-meta"><span>${Number(r.downloads).toLocaleString()} downloads</span></div>
+    <button class="b sm pri" data-a="pinstall" data-id="${esc(r.id)}" style="margin-top:6px">Install</button>
+  </div>
+</div>`;
+
+function resultList(list, type) {
+  if (!list) return '<div class="empty">Search to see results.</div>';
+  if (!list.length) return '<div class="empty">Nothing found. Try another search.</div>';
+  return list.map(r => {
+    const have = type === 'mod' && S.ids.includes(r.id);
+    return `<div class="item">${r.icon ? `<img class="ph" src="${esc(r.icon)}" alt="">` : '<div class="ph"></div>'}
+      <div class="t"><b>${esc(r.title)}</b> <span class="mut">by ${esc(r.author)}, ${Number(r.downloads).toLocaleString()} downloads</span>
+      <p>${esc(r.desc)}</p></div>
+      <button class="b sm ${have ? '' : 'pri'}" ${have ? 'disabled' : ''} data-a="${type === 'mod' ? 'minstall' : 'pinstall'}" data-id="${esc(r.id)}">${have ? 'Installed' : 'Install'}</button></div>`;
+  }).join('');
+}
+
+const views = {
+  home() {
+    const i = inst(), list = S.db.instances;
+    const name = S.db.settings.username || 'Player';
+    const greeting = `<div class="greeting">Hey ${esc(name)}</div>
+      <div class="greeting-sub">${i ? `Ready to play <b>${esc(i.name)}</b> · Minecraft ${esc(i.mc)} ${lname(i)}` : 'Create an instance to get started'}</div>`;
+
+    const quick = i ? `<div class="quick">
+      <span class="quick-label">Quick Play</span>
+      <div class="quick-icon on" title="${esc(i.name)}">${lname(i).slice(0,2).toUpperCase()}</div>
+      <button class="b sm" data-a="folder" data-id="${i.id}">Open folder</button>
+      <button class="b sm" data-a="goto" data-p="mods">Manage mods</button>
+      ${i.loader !== 'fabric' ? `<button class="b sm pri" data-a="tofabric" data-id="${i.id}">Switch to Fabric</button>` : ''}
+    </div>` : '';
+
+    const tiles = list.map(x => `<button class="tile ${x.id === S.db.settings.selected ? 'sel' : ''}" data-a="select" data-id="${x.id}">
+      <div class="art" style="--art:${grad(x.name)}"></div>
+      <div class="tb"><b>${esc(x.name)}</b><span class="mut">${esc(x.mc)}, ${lname(x)}</span></div>
+    </button>`).join('');
+
+    const disc = S.disc === null
+      ? '<div class="empty" style="grid-column:1/-1">Loading popular modpacks...</div>'
+      : S.disc.length
+        ? S.disc.map(packTile).join('')
+        : '<div class="empty" style="grid-column:1/-1">Could not load modpacks. Check your internet connection.</div>';
+
+    let boost = '';
+    if (i) {
+      boost = i.loader === 'fabric'
+        ? `<h2>Boost this instance</h2>
+          <div class="panel">
+            <div><b>One-click mod packs</b><div class="mut">Installs mods from Modrinth that match Minecraft ${esc(i.mc)}.</div></div>
+            <div class="row">
+              <button class="b pri" data-a="preset" data-p="performance">Performance pack</button>
+              <button class="b" data-a="preset" data-p="plus">Performance + extras</button>
+              <button class="b" data-a="goto" data-p="mods">Find HUD mods</button>
+            </div>
+          </div>`
+        : `<h2>Boost this instance</h2>
+          <div class="panel">
+            <div><b>This is a Vanilla instance</b><div class="mut">Mods and mod packs need the Fabric loader.</div></div>
+            <div><button class="b pri" data-a="tofabric" data-id="${i.id}">Switch to Fabric</button></div>
+          </div>`;
+    }
+
+    return `${greeting}${quick}
+      <h2>Your instances</h2>
+      <div class="rail">${tiles}<button class="tile new" data-a="newinst">+ New instance</button></div>
+      ${boost}
+      <h2>Explore Content Hub</h2>
+      <div class="hub-grid">${disc}</div>
+      <details><summary>Game log</summary><pre id="console" aria-label="Game log">${esc(S.logs.join('\n'))}</pre></details>`;
+  },
+
+  instances() {
+    const cards = S.db.instances.map(i => `<div class="card ${i.id === S.db.settings.selected ? 'sel' : ''}">
+      <div class="art" style="--art:${grad(i.name)}"></div>
+      <div class="cb">
+        <h3>${esc(i.name)}</h3>
+        <div class="row"><span class="tag">${esc(i.mc)}</span><span class="tag">${lname(i)}</span></div>
+        <div class="row">
+          <button class="b sm" data-a="select" data-id="${i.id}">${i.id === S.db.settings.selected ? 'Selected' : 'Select'}</button>
+          <button class="b sm" data-a="folder" data-id="${i.id}">Folder</button>
+          ${i.loader !== 'fabric' ? `<button class="b sm" data-a="tofabric" data-id="${i.id}">Switch to Fabric</button>` : ''}
+          <button class="b sm danger" data-a="del" data-id="${i.id}">Delete</button>
+        </div>
+      </div>
+    </div>`).join('');
+    return `<h1>Instances</h1><p class="sub">Each instance keeps its own worlds, mods and settings.</p>
+      <p style="margin-bottom:16px"><button class="b pri" data-a="newinst">New instance</button></p>
+      ${cards ? `<div class="grid">${cards}</div>` : '<div class="empty">No instances yet. Create one to pick a Minecraft version and loader.</div>'}`;
+  },
+
+  mods() {
+    const i = inst();
+    if (!i) return '<h1>Mods</h1><div class="empty">Select or create an instance first.</div>';
+    if (i.loader !== 'fabric') return `<h1>Mods</h1><div class="empty">"${esc(i.name)}" is a Vanilla instance and cannot use mods.<p style="margin-top:12px"><button class="b pri" data-a="tofabric" data-id="${i.id}">Switch to Fabric</button></p></div>`;
+    const tabs = `<div class="row" style="margin-bottom:14px">
+      <button class="b ${S.tab === 'browse' ? 'on' : ''}" data-a="tab" data-t="browse">Browse Modrinth</button>
+      <button class="b ${S.tab === 'installed' ? 'on' : ''}" data-a="tab" data-t="installed">Installed (${S.mods.length})</button>
+    </div>`;
+    let body;
+    if (S.tab === 'installed') {
+      body = S.mods.length
+        ? S.mods.map(f => `<div class="item"><div class="t"><b>${esc(f.replace('.disabled', ''))}</b><p>${f.endsWith('.disabled') ? 'Disabled' : 'Enabled'}</p></div>
+            <button class="b sm" data-a="mtoggle" data-f="${esc(f)}">${f.endsWith('.disabled') ? 'Enable' : 'Disable'}</button>
+            <button class="b sm danger" data-a="mremove" data-f="${esc(f)}">Remove</button></div>`).join('')
+        : '<div class="empty">No mods installed in this instance yet.</div>';
+    } else {
+      body = `<div class="row" style="margin-bottom:12px">
+          <input id="q" type="text" placeholder="Search mods for ${esc(i.mc)}" value="${esc(S.q)}" style="width:320px">
+          <button class="b pri" data-a="msearch">Search</button>
+        </div>
+        <div class="chips">${CHIPS.map(([n, q]) => `<button class="chip ${S.q === q ? 'on' : ''}" data-a="chip" data-q="${esc(q)}">${esc(n)}</button>`).join('')}</div>
+        ${resultList(S.results, 'mod')}`;
+    }
+    return `<h1>Mods</h1><p class="sub">For <b>${esc(i.name)}</b> · Minecraft ${esc(i.mc)} Fabric</p>${tabs}${body}`;
+  },
+
+  packs() {
+    const disc = S.disc === null
+      ? '<div class="empty">Loading popular modpacks...</div>'
+      : S.disc.length
+        ? `<div class="hub-grid">${S.disc.map(packTile).join('')}</div>`
+        : '<div class="empty">Could not load modpacks.</div>';
+    return `<h1>Modpacks</h1><p class="sub">Popular Fabric modpacks from Modrinth. Install creates a new instance.</p>
+      <div class="row" style="margin-bottom:16px">
+        <input id="q" type="text" placeholder="Search modpacks" value="${esc(S.q)}" style="width:280px">
+        <button class="b pri" data-a="psearch">Search</button>
+      </div>
+      ${S.results ? resultList(S.results, 'modpack') : disc}`;
+  },
+
+  settings() {
+    const s = S.db.settings;
+    return `<h1>Settings</h1><p class="sub">Launcher and Java options.</p>
+      <label class="f"><span>Player name (offline)</span><input type="text" id="uname" value="${esc(s.username)}" maxlength="16"></label>
+      <label class="f"><span>Memory (MB) — <b id="ramv">${s.ramMb}</b></span><input type="range" id="ram" min="1024" max="16384" step="256" value="${s.ramMb}"></label>
+      <label class="f"><span>Java path (leave empty for auto)</span>
+        <div class="row"><input type="text" id="java" value="${esc(s.javaPath || '')}" style="flex:1"><button class="b sm" data-a="browsejava">Browse</button></div>
+      </label>
+      <label class="f"><span>JVM arguments</span><input type="text" id="jvm" value="${esc(s.jvmArgs || '')}"></label>
+      <label class="f" style="flex-direction:row;align-items:center;gap:10px">
+        <input type="checkbox" id="close" ${s.closeOnLaunch ? 'checked' : ''}> <span>Close launcher when game starts</span>
+      </label>
+      <div class="row" style="margin-top:12px">
+        <button class="b" data-a="root">Open data folder</button>
+        <button class="b" data-a="openlog">Open launcher log</button>
+      </div>`;
+  },
+
+  status() {
+    const I = ['p-impl', 'Untested'], OK = ['p-ok', 'Confirmed'], P = ['p-ph', 'Placeholder'], N = ['p-no', 'Not available'];
+    const rows = [
+      ['Launcher window and starting Minecraft', OK],
+      ['Instances: create, select, delete, switch to Fabric', I],
+      ['Fabric install and launch', I],
+      ['Modrinth mod search, install, dependencies, checksum check', I],
+      ['Installed mods: enable, disable, remove', I],
+      ['Modrinth .mrpack install (Fabric packs)', I],
+      ['One-click performance packs', I],
+      ['In-game Feather-style HUD and menus (needs mods, cannot be done by a launcher)', ['p-ph', 'Partial']],
+      ['Microsoft account sign-in', P],
+      ['Forge, NeoForge, Quilt', P],
+      ['Automatic Java download', P],
+      ['Skins, news, themes, languages', P],
+      ['CurseForge, auto-update, crash analysis', N],
+      ['Minecraft 1.6 and older', N]
+    ];
+    return `<h1>Status</h1><p class="sub">Confirmed means it was reported working on a real PC. Untested means the code exists but has not been verified yet.</p>
+      <div class="st">${rows.map(r => `<div>${r[0]}</div><span class="pill ${r[1][0]}">${r[1][1]}</span>`).join('')}</div>`;
+  },
+};
+
+function renderDock() {
+  const i = inst(), L = S.db.instances;
+  const who = i
+    ? `<div class="art" style="--art:${grad(i.name)}"></div>
+       <div><select id="dock-inst" aria-label="Instance">${L.map(x => `<option value="${x.id}" ${x.id === i.id ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select>
+       <small>Minecraft ${esc(i.mc)}, ${lname(i)}</small></div>`
+    : '<div class="art"></div><div class="mut">No instance selected</div>';
+  const btn = !i
+    ? '<button class="play" data-a="newinst">CREATE</button>'
+    : S.running
+      ? '<button class="play stop" data-a="stop">STOP</button>'
+      : `<button class="play" data-a="play" ${S.busy ? 'disabled' : ''}>${S.busy ? 'PREPARING' : 'PLAY'}</button>`;
+  $('#dock').innerHTML = `<div class="who">${who}</div>
+    <div class="prog"><span id="barlabel">${esc(S.prog.label)}</span><div class="track"><i id="barfill" style="width:${Math.round((S.prog.pct || 0) * 100)}%"></i></div></div>
+    <div class="go"><input id="uname" type="text" value="${esc(S.db.settings.username)}" maxlength="16" aria-label="Player name">${btn}</div>`;
+}
+
+function render() {
+  // Sidebar nav with icons
+  $('#nav').innerHTML = PAGES.map(([k, icon, title]) =>
+    `<button data-page="${k}" class="${S.page === k ? 'on' : ''}" title="${title}">${icon}</button>`
+  ).join('');
+  $('#main').innerHTML = views[S.page]();
+  renderDock();
+  if ((S.page === 'home' || S.page === 'packs') && S.disc === null) loadDisc();
+}
+
+function modal(html) { const m = $('#modal'); m.innerHTML = `<div class="box">${html}</div>`; m.hidden = false; }
+const close = () => $('#modal').hidden = true;
+
+function newInstModal() {
+  const opts = all => S.versions.filter(v => all || v.type === 'release').map(v => `<option>${esc(v.id)}</option>`).join('');
+  modal(`<h1 style="font-size:20px;margin-bottom:14px">New instance</h1>
+    <label class="f"><span>Name</span><input type="text" id="n-name" value="My instance"></label>
+    <label class="f"><span>Minecraft version</span><select id="n-mc">${opts(false)}</select></label>
+    <label class="f"><span><input type="checkbox" id="n-snap"> Show snapshots and old versions</span></label>
+    <label class="f"><span>Loader</span>
+      <select id="n-loader">
+        <option value="fabric">Fabric (mods supported)</option>
+        <option value="vanilla">Vanilla</option>
+        <option disabled>Forge (not available yet)</option>
+        <option disabled>NeoForge (not available yet)</option>
+        <option disabled>Quilt (not available yet)</option>
+      </select>
+    </label>
+    <div class="row" style="margin-top:8px"><button class="b pri" data-a="create">Create</button><button class="b" data-a="cancel">Cancel</button></div>`);
+}
+
+function summary(title, out) {
+  modal(`<h1 style="font-size:20px">${esc(title)}</h1>
+    <p>${out.ok.length} installed.${out.failed.length ? ` ${out.failed.length} could not be installed:` : ''}</p>
+    ${out.failed.length ? `<ul class="mut">${out.failed.map(f => `<li>${esc(f)}</li>`).join('')}</ul>` : ''}
+    <div style="margin-top:12px"><button class="b pri" data-a="cancel">Done</button></div>`);
+}
+
+document.addEventListener('click', async e => {
+  const pg = e.target.closest('[data-page]');
+  if (pg) { S.page = pg.dataset.page; S.results = null; S.q = ''; S.tab = 'browse'; if (S.page === 'mods') await loadMods(); return render(); }
+  const el = e.target.closest('[data-a]'); if (!el) return;
+  const a = el.dataset.a, id = el.dataset.id, i = inst();
+  if (a === 'cancel') return close();
+  if (a === 'goto') { S.page = el.dataset.p; S.results = null; if (S.page === 'mods') await loadMods(); return render(); }
+  if (a === 'newinst') { if (!S.versions.length) await run(async () => S.versions = await api.call('versions')); if (S.versions.length) newInstModal(); return; }
+  if (a === 'create') { const r = await run(() => api.call('instance:create', { name: $('#n-name').value.trim(), mc: $('#n-mc').value, loader: $('#n-loader').value }), 'Instance created'); if (r) { close(); await refresh(); await loadMods(); render(); } return; }
+  if (a === 'select') { await api.call('instance:select', { id }); await refresh(); await loadMods(); return render(); }
+  if (a === 'folder') return run(() => api.call('instance:folder', { id }));
+  if (a === 'root') return run(() => api.call('root:folder'));
+  if (a === 'openlog') return run(() => api.call('log:open'));
+  if (a === 'tofabric') { await run(() => api.call('instance:update', { id, loader: 'fabric' }), 'Switched to Fabric'); await refresh(); await loadMods(); return render(); }
+  if (a === 'del') { if (confirm('Delete this instance? Its worlds and mods will be deleted too.')) { await api.call('instance:delete', { id, files: true }); await refresh(); await loadMods(); render(); } return; }
+  if (a === 'play') {
+    S.busy = true; S.logs = [];
+    const sp = $('#splash'); if (sp) { sp.hidden = false; $('#splash-label').textContent = 'Starting Minecraft...'; }
+    render();
+    await run(() => api.call('game:launch', { id: i.id }));
+    await refresh();
+    S.busy = false;
+    // keep splash briefly then hide (game window is opening)
+    setTimeout(() => { if (sp) sp.hidden = true; }, 1200);
+    return render();
+  }
+  if (a === 'stop') return api.call('game:stop');
+  if (a === 'tab') { S.tab = el.dataset.t; S.results = null; if (S.tab === 'installed') await loadMods(); return render(); }
+  if (a === 'mtoggle' || a === 'mremove') { await run(() => api.call(a === 'mtoggle' ? 'mods:toggle' : 'mods:remove', { id: i.id, file: el.dataset.f })); await loadMods(); return render(); }
+  if (a === 'msearch' || a === 'psearch') { S.q = $('#q').value; el.disabled = true; return doSearch(a === 'msearch' ? 'mod' : 'modpack'); }
+  if (a === 'chip') { S.q = el.dataset.q; return doSearch('mod'); }
+  if (a === 'minstall') {
+    el.disabled = true; el.textContent = 'Installing';
+    const r = await run(() => api.call('mods:install', { projectId: id, id: i.id }));
+    if (r) { const bad = r.filter(x => x.error); toast(bad.length ? `Installed, but ${bad.length} dependency problem(s): ${bad[0].error}` : `Installed ${r.length} file(s)`, bad.length > 0); }
+    await loadMods(); return render();
+  }
+  if (a === 'preset') { const out = await run(() => api.call('preset:install', { id: i.id, preset: el.dataset.p })); if (out) { await loadMods(); summary(el.dataset.p === 'plus' ? 'Performance + extras' : 'Performance pack', out); } return; }
+  if (a === 'pinstall') {
+    el.disabled = true; el.textContent = 'Installing';
+    const r = await run(() => api.call('pack:install', { projectId: id }));
+    if (r) { toast(r.failed ? `"${r.name}" added, but ${r.failed} file(s) failed to download` : `"${r.name}" added to your instances`, !!r.failed); await refresh(); await loadMods(); S.page = 'home'; }
+    return render();
+  }
+  if (a === 'browsejava') { const p = await api.call('dialog:java'); if (p) { await api.call('settings:save', { javaPath: p }); await refresh(); render(); } }
+});
+
+document.addEventListener('change', async e => {
+  if (e.target.id === 'dock-inst') { await api.call('instance:select', { id: e.target.value }); await refresh(); await loadMods(); return render(); }
+  const m = { ram: ['ramMb', v => +v.value], java: ['javaPath', v => v.value.trim()], jvm: ['jvmArgs', v => v.value], close: ['closeOnLaunch', v => v.checked], uname: ['username', v => v.value.replace(/[^\w]/g, '').slice(0, 16) || 'Player'] }[e.target.id];
+  if (m) { await api.call('settings:save', { [m[0]]: m[1](e.target) }); await refresh(); }
+  if (e.target.id === 'n-snap') { const all = e.target.checked; $('#n-mc').innerHTML = S.versions.filter(v => all || v.type === 'release').map(v => `<option>${esc(v.id)}</option>`).join(''); }
+});
+document.addEventListener('input', e => { if (e.target.id === 'ram') $('#ramv').textContent = e.target.value + ' MB'; });
+document.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && e.target.id === 'q') document.querySelector('[data-a=msearch],[data-a=psearch]')?.click();
+  if (e.key === 'Escape') close();
+});
+
+(async () => { await refresh(); await loadMods(); render(); run(async () => S.versions = await api.call('versions')); })();
