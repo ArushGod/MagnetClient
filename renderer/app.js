@@ -5,12 +5,12 @@ const S = { page: 'home', db: null, versions: [], logs: [], busy: false, running
 
 // Sidebar pages with icons (SKlauncher-style)
 const PAGES = [
-  ['home', '🏠', 'Home'],
-  ['instances', '📦', 'Instances'],
-  ['mods', '🧩', 'Mods'],
-  ['packs', '📚', 'Modpacks'],
-  ['settings', '⚙️', 'Settings'],
-  ['status', 'ℹ️', 'Status']
+  ['home', '⌂', 'Play'],
+  ['instances', '▣', 'Installations'],
+  ['mods', '⌘', 'Mods'],
+  ['packs', '▦', 'Modpacks'],
+  ['settings', '⚙', 'Settings'],
+  ['status', 'ⓘ', 'About']
 ];
 const CHIPS = [['Keystrokes', 'keystrokes'], ['FPS and CPS HUD', 'hud'], ['Armor HUD', 'armor status'], ['Minimap', 'minimap'], ['Zoom', 'zoom'], ['Better menus', 'mod menu']];
 const inst = () => S.db.instances.find(i => i.id === S.db.settings.selected) || null;
@@ -52,39 +52,58 @@ function resultList(list, type) {
 
 const views = {
   home() {
-    const i = inst(), list = S.db.instances;
-    const name = S.db.settings.username || 'Player';
-    const tiles = list.map(x => `<button class="profile-tile ${x.id === S.db.settings.selected ? 'sel' : ''}" data-a="select" data-id="${x.id}">
-      <span class="profile-cube">${lname(x).slice(0,2).toUpperCase()}</span><span class="profile-copy"><b>${esc(x.name)}</b><small>Minecraft ${esc(x.mc)} · ${lname(x)}</small></span><span class="profile-check">${x.id === S.db.settings.selected ? '✓' : '›'}</span>
+    const i = inst(), list = S.db.instances, name = S.db.settings.username || 'Player';
+    const tiles = list.slice(0,4).map(x => `<button class="mc-instance ${x.id === S.db.settings.selected ? 'active' : ''}" data-a="select" data-id="${x.id}">
+      <span class="mc-instance-art"><span>${lname(x) === 'Fabric' ? 'F' : 'V'}</span></span>
+      <span class="mc-instance-meta"><b>${esc(x.name)}</b><small>${esc(x.mc)} · ${lname(x)}</small></span>
+      <span class="mc-instance-arrow">${x.id === S.db.settings.selected ? '●' : '›'}</span>
     </button>`).join('');
-    const disc = S.disc === null
-      ? '<div class="empty">Loading popular modpacks…</div>'
-      : S.disc.length ? S.disc.slice(0,3).map(packTile).join('')
-      : '<div class="empty">Content hub is unavailable. Check your connection.</div>';
+    const featured = S.disc === null
+      ? '<div class="mc-empty">Loading community modpacks…</div>'
+      : S.disc.length ? S.disc.slice(0,2).map(packTile).join('')
+      : '<div class="mc-empty">Community content is unavailable right now.</div>';
     return `
-      <section class="welcome-line"><div><div class="eyebrow">MAGNETCLIENT · JAVA EDITION</div><h1>Ready when you are, <em>${esc(name)}</em>.</h1><p class="sub">Your worlds, your mods, your next adventure.</p></div><div class="online-mark"><i></i> LAUNCHER READY</div></section>
-      <section class="launcher-grid">
-        <div class="launch-feature">
-          <div class="feature-art"><div class="feature-sun"></div><div class="block-mountain mountain-back"></div><div class="block-mountain mountain-front"></div><div class="feature-ground"></div><div class="feature-version">JAVA EDITION <span>·</span> ${i ? esc(i.mc) : 'NO PROFILE'}</div></div>
-          <div class="feature-content">
-            <div class="eyebrow gold">SELECTED CONFIGURATION</div>
-            <h2>${i ? esc(i.name) : 'Create your first profile'}</h2>
-            <p>${i ? `Minecraft ${esc(i.mc)} · ${lname(i)} · Isolated game directory` : 'Set up a Minecraft profile to begin playing.'}</p>
-            <div class="feature-actions"><button class="launch-cta" data-a="${i ? 'play' : 'newinst'}" ${S.busy ? 'disabled' : ''}>${S.running ? 'GAME RUNNING' : S.busy ? 'PREPARING…' : i ? 'LAUNCH GAME  →' : 'CREATE PROFILE  →'}</button><button class="feature-secondary" data-a="goto" data-p="instances">MANAGE PROFILES</button></div>
+      <div class="mc-home">
+        <header class="mc-greeting">
+          <div><span class="mc-kicker">MAGNETCLIENT / JAVA EDITION</span><h1>Welcome back, ${esc(name)}</h1><p>Pick your setup. Jump straight into the game.</p></div>
+          <button class="mc-account-chip" data-a="account"><span class="mc-avatar">${esc(name.slice(0,1).toUpperCase())}</span><span><b>${esc(name)}</b><small>OFFLINE PROFILE</small></span><span class="mc-chevron">⌄</span></button>
+        </header>
+
+        <section class="mc-hero">
+          <div class="mc-hero-art" aria-hidden="true">
+            <div class="mc-orb"></div><div class="mc-grid-glow"></div>
+            <div class="mc-cube mc-cube-a"></div><div class="mc-cube mc-cube-b"></div><div class="mc-cube mc-cube-c"></div>
+            <div class="mc-horizon"></div>
           </div>
-        </div>
-        <aside class="side-column">
-          <div class="side-panel account-card"><div class="panel-head"><span>PLAYER PROFILE</span><span class="tiny-dot"></span></div><div class="player-row"><div class="player-avatar">MC</div><div><b>${esc(name)}</b><small>Offline account</small></div></div><button class="outline-wide" data-a="account">ACCOUNT SETTINGS <span>↗</span></button></div>
-          <div class="side-panel news-card"><div class="panel-head"><span>WHAT'S NEW</span><span class="news-tag">LATEST</span></div><div class="news-entry"><b>MagnetClient 1.2.2</b><p>Profile management, Fabric support and Modrinth content in one place.</p><small>LAUNCHER UPDATE</small></div><div class="news-entry"><b>Make it your own</b><p>Explore mods and modpacks, or tune memory and Java options.</p><small>CONTENT HUB</small></div></div>
-        </aside>
-      </section>
-      <section class="lower-grid">
-        <div><div class="section-heading"><div><div class="eyebrow">YOUR LIBRARY</div><h2>Quick Play</h2></div><button class="text-action" data-a="goto" data-p="instances">ALL PROFILES ↗</button></div>
-          <div class="profile-list">${tiles || '<div class="empty">No profiles yet. Create one to get started.</div>'}<button class="profile-tile add-profile" data-a="newinst"><span class="add-plus">+</span><span class="profile-copy"><b>New profile</b><small>Install another Minecraft version</small></span></button></div>
-        </div>
-        <div><div class="section-heading"><div><div class="eyebrow">DISCOVER</div><h2>Featured modpacks</h2></div><button class="text-action" data-a="goto" data-p="packs">BROWSE ALL ↗</button></div><div class="featured-packs">${disc}</div></div>
-      </section>
-      <details class="console-details"><summary>Launcher diagnostics</summary><pre id="console" aria-label="Game log">${esc(S.logs.join('\n'))}</pre></details>`;
+          <div class="mc-hero-copy">
+            <span class="mc-pill"><i></i> READY TO PLAY</span>
+            <div class="mc-hero-title">YOUR NEXT<br><em>ADVENTURE</em><br>STARTS HERE.</div>
+            <p>${i ? `Currently selected: <b>${esc(i.name)}</b> · Minecraft ${esc(i.mc)} ${lname(i)}` : 'Create a game profile to get started with MagnetClient.'}</p>
+            <div class="mc-hero-actions">
+              <button class="mc-play-button" data-a="${i ? 'play' : 'newinst'}" ${S.busy ? 'disabled' : ''}><span>▶</span> ${S.running ? 'GAME RUNNING' : S.busy ? 'PREPARING…' : i ? 'PLAY NOW' : 'CREATE PROFILE'}</button>
+              <button class="mc-ghost-button" data-a="goto" data-p="instances">MANAGE INSTALLATIONS</button>
+            </div>
+          </div>
+          <div class="mc-hero-version"><span>SELECTED VERSION</span><b>${i ? esc(i.mc) : '—'}</b><small>${i ? lname(i).toUpperCase() : 'NO INSTALLATION'}</small></div>
+        </section>
+
+        <section class="mc-section">
+          <div class="mc-section-head"><div><span class="mc-kicker">YOUR GAME</span><h2>Installations</h2></div><button class="mc-link" data-a="newinst">＋ NEW INSTALLATION</button></div>
+          <div class="mc-install-grid">${tiles || '<div class="mc-empty">No installations yet. Create one to begin.</div>'}
+            <button class="mc-add-install" data-a="newinst"><span>＋</span><b>Add installation</b><small>Choose a Minecraft version and loader</small></button>
+          </div>
+        </section>
+
+        <section class="mc-section mc-discover-section">
+          <div class="mc-section-head"><div><span class="mc-kicker">EXPAND YOUR GAME</span><h2>Discover</h2></div><button class="mc-link" data-a="goto" data-p="packs">EXPLORE MODPACKS ↗</button></div>
+          <div class="mc-discover-grid">
+            <article class="mc-discover-card mc-mods-card"><div class="mc-discover-icon">⌘</div><div><b>Mods & enhancements</b><p>Find performance, utility and visual mods for your Fabric installations.</p><button data-a="goto" data-p="mods">BROWSE MODS →</button></div></article>
+            <article class="mc-discover-card mc-packs-card"><div class="mc-discover-icon">▦</div><div><b>Community modpacks</b><p>Discover curated packs and install them as separate game profiles.</p><button data-a="goto" data-p="packs">BROWSE MODPACKS →</button></div></article>
+          </div>
+          <div class="mc-featured">${featured}</div>
+        </section>
+        <details class="console-details"><summary>Launcher diagnostics</summary><pre id="console" aria-label="Game log">${esc(S.logs.join('\\n'))}</pre></details>
+      </div>`;
   },
 
   instances() {
@@ -175,7 +194,7 @@ const views = {
       ['Modrinth .mrpack install (Fabric packs)', I],
       ['One-click performance packs', I],
       ['In-game Feather-style HUD and menus (needs mods, cannot be done by a launcher)', ['p-ph', 'Partial']],
-      ['Microsoft account sign-in', P],
+      ['Offline username profiles (no password required)', OK],
       ['Forge, NeoForge, Quilt', P],
       ['Automatic Java download', P],
       ['Skins, news, themes, languages', P],
@@ -190,18 +209,12 @@ const views = {
 function renderDock() {
   const i = inst(), L = S.db.instances;
   const who = i
-    ? `<div class="art" style="--art:${grad(i.name)}"></div>
-       <div><select id="dock-inst" aria-label="Instance">${L.map(x => `<option value="${x.id}" ${x.id === i.id ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select>
-       <small>Minecraft ${esc(i.mc)}, ${lname(i)}</small></div>`
-    : '<div class="art"></div><div class="mut">No instance selected</div>';
-  const btn = !i
-    ? '<button class="play" data-a="newinst">CREATE</button>'
-    : S.running
-      ? '<button class="play stop" data-a="stop">STOP</button>'
-      : `<button class="play" data-a="play" ${S.busy ? 'disabled' : ''}>${S.busy ? 'PREPARING' : 'PLAY'}</button>`;
-  $('#dock').innerHTML = `<div class="who">${who}</div>
-    <div class="prog"><span id="barlabel">${esc(S.prog.label)}</span><div class="track"><i id="barfill" style="width:${Math.round((S.prog.pct || 0) * 100)}%"></i></div></div>
-    <div class="go"><input id="uname" type="text" value="${esc(S.db.settings.username)}" maxlength="16" aria-label="Player name">${btn}</div>`;
+    ? `<div class="mc-dock-mark">MC</div><div class="mc-dock-info"><select id="dock-inst" aria-label="Select installation">${L.map(x => `<option value="${x.id}" ${x.id === i.id ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select><small>Minecraft ${esc(i.mc)} · ${lname(i)}</small></div>`
+    : '<div class="mc-dock-mark">MC</div><div class="mc-dock-info"><b>No installation selected</b><small>Create an installation to play</small></div>';
+  const btn = !i ? '<button class="mc-dock-play" data-a="newinst">CREATE</button>' : S.running
+    ? '<button class="mc-dock-play stop" data-a="stop">STOP GAME</button>'
+    : `<button class="mc-dock-play" data-a="play" ${S.busy ? 'disabled' : ''}>${S.busy ? 'PREPARING…' : '▶  PLAY'}</button>`;
+  $('#dock').innerHTML = `<div class="mc-dock-left">${who}</div><div class="mc-dock-progress"><span id="barlabel">${esc(S.prog.label)}</span><div class="track"><i id="barfill" style="width:${Math.round((S.prog.pct || 0) * 100)}%"></i></div></div><div class="mc-dock-right">${btn}</div>`;
 }
 
 function render() {
